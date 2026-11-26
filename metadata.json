@@ -1,0 +1,8 @@
+{
+  "name": "WebApp Builder untuk Blogger",
+  "description": "Pembuat Form Request WebApp dan kode HTML/Google Apps Script siap upload ke halaman atau tema Blogger.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile for WebApp Builder",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "User display name"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified user email"
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "User avatar URL"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "BuilderConfig": {
+      "title": "BuilderConfig",
+      "description": "Saved WebApp Builder form configuration and Blogger/Firebase export settings",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "submitButtonText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "accentColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "backdropTheme": {
+          "type": "string",
+          "enum": ["cool-blue", "slate-neutral", "clean-white"]
+        },
+        "cardWidth": {
+          "type": "string",
+          "enum": ["760px", "900px", "100%"]
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "appsScriptUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "bloggerDomainHint": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "footerNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "firebaseEmbed": {
+          "type": "object",
+          "description": "Optional Firebase configuration embedded into exported Blogger HTML"
+        },
+        "sections": {
+          "type": "array",
+          "description": "Ordered form sections and fields (max 20 sections)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "submitButtonText",
+        "accentColor",
+        "backdropTheme",
+        "cardWidth",
+        "sections",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FormSubmission": {
+      "title": "FormSubmission",
+      "description": "Recorded form request submission stored for the authenticated builder owner",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "formTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "appName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "values": {
+          "type": "object",
+          "description": "Key-value map of submitted form field answers"
+        },
+        "submittedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "formTitle",
+        "applicantName",
+        "values",
+        "submittedAt",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document isolated per authenticated UID"
+    },
+    "/users/{userId}/configs/{configId}": {
+      "schema": { "$ref": "#/entities/BuilderConfig" },
+      "description": "Saved WebApp Builder configurations belonging to a specific user"
+    },
+    "/users/{userId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/FormSubmission" },
+      "description": "Submitted WebApp request entries belonging to a specific user"
+    }
+  }
+}

@@ -1,0 +1,224 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable security primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    // Entity validation helpers
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFirebaseEmbed(embed) {
+      return embed is map
+        && embed.keys().hasOnly([
+          'enabled',
+          'apiKey',
+          'authDomain',
+          'projectId',
+          'appId',
+          'firestoreDatabaseId',
+          'collectionName'
+        ])
+        && (!('enabled' in embed) || embed.enabled is bool)
+        && (!('apiKey' in embed) || (embed.apiKey is string && embed.apiKey.size() <= 200))
+        && (!('authDomain' in embed) || (embed.authDomain is string && embed.authDomain.size() <= 200))
+        && (!('projectId' in embed) || (embed.projectId is string && embed.projectId.size() <= 128))
+        && (!('appId' in embed) || (embed.appId is string && embed.appId.size() <= 200))
+        && (!('firestoreDatabaseId' in embed) || (embed.firestoreDatabaseId is string && embed.firestoreDatabaseId.size() <= 128))
+        && (!('collectionName' in embed) || (embed.collectionName is string && embed.collectionName.size() <= 80));
+    }
+
+    function isValidBuilderConfig(data, userId, configId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'submitButtonText',
+          'accentColor',
+          'backdropTheme',
+          'cardWidth',
+          'sections',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'subtitle',
+          'submitButtonText',
+          'accentColor',
+          'backdropTheme',
+          'cardWidth',
+          'whatsappNumber',
+          'appsScriptUrl',
+          'bloggerDomainHint',
+          'footerNote',
+          'firebaseEmbed',
+          'sections',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == configId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 400))
+        && data.submitButtonText is string && data.submitButtonText.size() >= 1 && data.submitButtonText.size() <= 80
+        && data.accentColor is string && data.accentColor.size() >= 4 && data.accentColor.size() <= 20
+        && data.backdropTheme in ['cool-blue', 'slate-neutral', 'clean-white']
+        && data.cardWidth in ['760px', '900px', '100%']
+        && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 30))
+        && (!('appsScriptUrl' in data) || (data.appsScriptUrl is string && data.appsScriptUrl.size() <= 500))
+        && (!('bloggerDomainHint' in data) || (data.bloggerDomainHint is string && data.bloggerDomainHint.size() <= 200))
+        && (!('footerNote' in data) || (data.footerNote is string && data.footerNote.size() <= 300))
+        && (!('firebaseEmbed' in data) || isValidFirebaseEmbed(data.firebaseEmbed))
+        && data.sections is list && data.sections.size() >= 1 && data.sections.size() <= 20
+        && data.sections[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFormSubmission(data, userId, submissionId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'formTitle',
+          'applicantName',
+          'values',
+          'submittedAt',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'formTitle',
+          'applicantName',
+          'organization',
+          'whatsapp',
+          'appName',
+          'values',
+          'submittedAt',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == submissionId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.formTitle is string && data.formTitle.size() >= 1 && data.formTitle.size() <= 160
+        && data.applicantName is string && data.applicantName.size() <= 160
+        && (!('organization' in data) || (data.organization is string && data.organization.size() <= 160))
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 40))
+        && (!('appName' in data) || (data.appName is string && data.appName.size() <= 160))
+        && data.values is map
+        && data.submittedAt is string && data.submittedAt.size() >= 1 && data.submittedAt.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    // User profile (PII isolated per owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+
+      // Saved builder configurations
+      match /configs/{configId} {
+        allow get: if isValidId(userId) && isValidId(configId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(configId)
+          && isOwner(userId)
+          && isValidBuilderConfig(incoming(), userId, configId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(configId)
+          && isOwner(userId)
+          && isValidBuilderConfig(incoming(), userId, configId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'subtitle',
+            'submitButtonText',
+            'accentColor',
+            'backdropTheme',
+            'cardWidth',
+            'whatsappNumber',
+            'appsScriptUrl',
+            'bloggerDomainHint',
+            'footerNote',
+            'firebaseEmbed',
+            'sections',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(configId) && isOwner(userId);
+      }
+
+      // Recorded form submissions
+      match /submissions/{submissionId} {
+        allow get: if isValidId(userId) && isValidId(submissionId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(submissionId)
+          && isOwner(userId)
+          && isValidFormSubmission(incoming(), userId, submissionId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(submissionId) && isOwner(userId);
+      }
+    }
+  }
+}
